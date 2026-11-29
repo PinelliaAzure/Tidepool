@@ -60,7 +60,7 @@ DeepSeek 官方规则（2026-11）：
 | 阿里云百炼 | Coding Plan 额度，或账户余额 | 本机 `bl`（浏览器登录）；也可选填 AccessKey 读账户余额 |
 | 腾讯云 | 账户可用余额（分转元） | App 内填 SecretId / SecretKey（TC3 签名，存钥匙串） |
 | 华为云 | 账户余额 / 奖励金 | App 内填 Access Key / Secret Key（存钥匙串） |
-| 百度千帆 | 账户余额 | App 内填 Access Key / Secret Key（BCE 签名，存钥匙串） |
+| 百度千帆 | 账户余额，或 Token Plan 月度额度 | AK/SK 查账户余额（BCE 签名）；Token Plan 需在设置里登录百度控制台（登录态存钥匙串） |
 
 火山/阿里没有公开的 Coding Plan 额度 API，所以保留官方 CLI；点「浏览器登录」会打开官方 SSO。阿里云账号若没有 Coding Plan，`bl` 会返回 No active Coding Plan subscription，此时在设置里填 AccessKey（可选）即可改用 BSS 账户余额。
 腾讯/华为/百度不再需要 CLI，Tidepool 直接签名请求账单 API。
@@ -142,11 +142,14 @@ swift run Tidepool --demo-menu-bar      # 真实菜单栏 + 假数据（调试�
 | 腾讯云 | 账户余额（CNY） | `billing.tencentcloudapi.com` + TC3 签名 | ✅ 官方 API |
 | 华为云 | 账户余额（CNY） | `bss.myhuaweicloud.com` + AK/SK 签名 | ✅ 官方 API |
 | 百度千帆 | 账户余额（CNY） | `billing.baidubce.com` + BCE 签名 | ✅ 官方 API |
+| 百度千帆（Token Plan） | Token Plan 个人版月度余量 | 控制台只读接口 `console.bce.baidu.com`（登录态） | ⚠️ 非公开只读接口 |
 | 自定义 | 任意只读 JSON | 用户配置 endpoint + 点路径 | ✅ 自建 |
 
 > SiliconFlow 国内站 `/v1/user/info` 已于 2026-08-14 下线（HTTP 410），官方尚未发布替代余额 API。Tidepool 支持两种方式读取国内站控制台余额：**在 Tidepool 内置窗口登录**（推荐，无需系统权限），或**从 Safari 读取登录态**（需要给 Tidepool 完全磁盘访问权限）。登录态只保存在钥匙串，仅发送给 `cloud.siliconflow.cn`，可随时断开。国际站账号仍可切换到 `api.siliconflow.com`（USD）。
 
-所有接口均为只读，不消耗额度。除用户主动连接的硅基流动控制台登录态外，不做网页抓取；该登录态可随时在设置里断开并清除。
+百度千帆的 Token Plan 个人版是独立订阅，不进账户现金余额；官方没有公开的 AK/SK 余量接口，额度只在控制台「我的订阅」里。Tidepool 因此提供**在设置里登录百度控制台**的方式读取月度余量（`console.bce.baidu.com` 的只读接口），登录态只保存在钥匙串、只发给该控制台接口，可随时断开并清除。
+
+所有接口均为只读，不消耗额度。除用户主动连接的硅基流动 / 百度千帆控制台登录态外，不做网页抓取；这些登录态可随时在设置里断开并清除。
 非公开接口没有稳定性承诺，解析器已做缺字段容错，失败时保留上次数据并提示。
 
 ## 隐私

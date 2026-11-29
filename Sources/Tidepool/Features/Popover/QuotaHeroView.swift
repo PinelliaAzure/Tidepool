@@ -16,11 +16,19 @@ struct QuotaHeroView: View {
             header(snapshot)
 
             if primaryQuotas.isEmpty {
-                Text(T("正在读取套餐额度…", "Reading plan quota…"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 24)
+                // 只有月额度（如百度千帆 Token Plan）时也要画出来，不能停在占位文案上。
+                if let monthly = quotas.first(where: { $0.kind == .monthly }) {
+                    HStack(alignment: .top, spacing: 10) {
+                        ringCard(monthly)
+                        Spacer()
+                    }
+                } else {
+                    Text(T("正在读取套餐额度…", "Reading plan quota…"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 24)
+                }
             } else {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(primaryQuotas) { quota in
@@ -136,6 +144,8 @@ struct QuotaHeroView: View {
         switch account.provider {
         case .glm:
             return T("网页工具 · 本月", "Web tools · monthly")
+        case .qianfan:
+            return T("Token Plan 额度", "Token Plan quota")
         default:
             return T("本月额度", "Monthly quota")
         }

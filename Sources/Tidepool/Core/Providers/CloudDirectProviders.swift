@@ -366,6 +366,11 @@ enum BaiduBalanceParser {
 
 struct BaiduCloudProvider: BalanceProviding {
     func fetch(apiKey: String, baseURL: URL?) async throws -> ProviderSnapshot {
+        // 有控制台登录态时优先读 Token Plan 额度；否则走 AK/SK 查账户现金余额。
+        if BaiduTokenPlanSession.decode(apiKey) != nil {
+            return try await BaiduTokenPlanProvider().fetch(apiKey: apiKey, baseURL: baseURL)
+        }
+
         guard let credentials = CloudCredentials.decode(apiKey),
               !credentials.secretId.isEmpty,
               !credentials.secretKey.isEmpty else {

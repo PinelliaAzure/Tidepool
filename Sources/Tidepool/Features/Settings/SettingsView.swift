@@ -254,6 +254,7 @@ struct ProviderRowView: View {
     @State private var secretIdInput: String
     @State private var secretKeyInput: String
     @State private var siliconFlowSession: SiliconFlowSession?
+    @State private var baiduTokenPlanSession: BaiduTokenPlanSession?
     @State private var isReadingSafari = false
 
     init(account: ProviderAccount, draggingID: Binding<UUID?>) {
@@ -268,6 +269,9 @@ struct ProviderRowView: View {
         _secretKeyInput = State(initialValue: credentials?.secretKey ?? "")
         _siliconFlowSession = State(
             initialValue: SiliconFlowSession.decode(AppStore.shared.apiKey(for: account.id))
+        )
+        _baiduTokenPlanSession = State(
+            initialValue: BaiduTokenPlanSession.decode(AppStore.shared.apiKey(for: account.id))
         )
     }
 
@@ -322,7 +326,14 @@ struct ProviderRowView: View {
                     cloudKeyRow
                 }
             } else if account.provider.requiresCloudKeys {
-                cloudKeyRow
+                if account.provider == .qianfan, baiduTokenPlanSession != nil {
+                    baiduTokenPlanRow
+                } else {
+                    cloudKeyRow
+                    if account.provider == .qianfan {
+                        baiduTokenPlanConnectRow
+                    }
+                }
             } else {
                 HStack(spacing: 8) {
                     SecureField("", text: $keyInput)
@@ -653,6 +664,84 @@ struct ProviderRowView: View {
         }
     }
 
+    // MARK: - 百度千帆 Token Plan 登录态
+
+    private var baiduTokenPlanRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "ticket")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                Text(T(
+                    "已连接百度控制台（\(baiduTokenPlanSession?.source ?? "")）",
+                    "Baidu console connected (\(baiduTokenPlanSession?.source ?? ""))"
+                ))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                Spacer()
+                Button(T("重新连接", "Reconnect")) {
+                    presentBaiduTokenPlanLogin()
+                }
+                .controlSize(.small)
+                Button(T("断开", "Disconnect")) {
+                    disconnectBaiduTokenPlan()
+                }
+                .controlSize(.small)
+            }
+            Text(T(
+                "正在读取 Token Plan 个人版的月度余量；登录态只保存在钥匙串，只发给 console.bce.baidu.com 的只读额度接口。断开后可改用 AK/SK 查账户现金余额。",
+                "Reading the monthly quota of your personal Token Plan. The session is stored only in the Keychain and sent only to the read-only quota endpoint on console.bce.baidu.com. Disconnect to use AK/SK for the cash balance instead."
+            ))
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private var baiduTokenPlanConnectRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "ticket")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                Text(T(
+                    "Token Plan 个人版的余量只在控制台「我的订阅」里，没有公开的 AK/SK 接口。",
+                    "Personal Token Plan quota lives only in the console (My Subscriptions); there is no public AK/SK API."
+                ))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                Spacer()
+                Button(T("登录百度控制台", "Sign in to Baidu Console")) {
+                    presentBaiduTokenPlanLogin()
+                }
+                .controlSize(.small)
+            }
+        }
+    }
+
+    private func presentBaiduTokenPlanLogin() {
+        BaiduTokenPlanLoginWindowController.shared.show { session in
+            saveBaiduTokenPlanSession(session)
+        }
+    }
+
+    private func saveBaiduTokenPlanSession(_ session: BaiduTokenPlanSession) {
+        guard let encoded = session.encoded() else { return }
+        store.setAPIKey(id: account.id, key: encoded)
+        baiduTokenPlanSession = session
+        hasStoredKey = true
+        secretIdInput = ""
+        secretKeyInput = ""
+        Task { await store.refresh(account.id, force: true) }
+    }
+
+    private func disconnectBaiduTokenPlan() {
+        store.setAPIKey(id: account.id, key: "")
+        baiduTokenPlanSession = nil
+        hasStoredKey = false
+        BaiduTokenPlanLoginWindowController.clearWebSession()
+        Task { await store.refresh(account.id, force: true) }
+    }
+
     // MARK: - 云厂商 AK/SK
 
     private var cloudKeyRow: some View {
@@ -727,6 +816,9 @@ struct ProviderRowView: View {
         guard let encoded = credentials.encoded() else { return }
         store.setAPIKey(id: account.id, key: encoded)
         hasStoredKey = true
+        if account.provider == .qianfan {
+            baiduTokenPlanSession = nil
+        }
         Task { await store.refresh(account.id, force: true) }
     }
 
