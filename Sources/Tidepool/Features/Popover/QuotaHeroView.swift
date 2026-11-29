@@ -19,7 +19,7 @@ struct QuotaHeroView: View {
                 // 只有月额度（如百度千帆 Token Plan）时也要画出来，不能停在占位文案上。
                 if let monthly = quotas.first(where: { $0.kind == .monthly }) {
                     HStack(alignment: .top, spacing: 10) {
-                        ringCard(monthly)
+                        ringCard(monthly, label: monthlyLabel)
                         Spacer()
                     }
                 } else {
@@ -89,7 +89,7 @@ struct QuotaHeroView: View {
         }
     }
 
-    private func ringCard(_ quota: QuotaWindow) -> some View {
+    private func ringCard(_ quota: QuotaWindow, label: String? = nil) -> some View {
         VStack(spacing: 6) {
             ZStack {
                 RingGauge(
@@ -107,7 +107,7 @@ struct QuotaHeroView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Text(quota.kind.displayName)
+            Text(label ?? quota.kind.displayName)
                 .font(.caption2.weight(.medium))
             if let reset = quota.resetDate {
                 Text(TideFormatter.countdown(to: reset))

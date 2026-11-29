@@ -73,7 +73,7 @@ enum ProviderID: String, Codable, CaseIterable, Identifiable {
         case .alibaba: return T("Coding / Token Plan 或余额", "Coding / Token Plan or balance")
         case .tencent: return T("账户余额（AK/SK）", "Account balance (AK/SK)")
         case .huawei: return T("账户余额（AK/SK）", "Account balance (AK/SK)")
-        case .qianfan: return T("账户余额（AK/SK）", "Account balance (AK/SK)")
+        case .qianfan: return T("账户余额（AK/SK）或 Token Plan 额度（控制台登录）", "Account balance (AK/SK) or Token Plan quota (console sign-in)")
         case .custom: return T("只读 JSON 接口", "Read-only JSON API")
         }
     }
