@@ -375,6 +375,8 @@ struct HuaweiSignatureTests {
 
 @Suite("火山方舟未登录")
 struct VolcengineLoginErrorTests {
+    init() { L10n.overrideEnglish = false }
+
     @Test func notConfiguredBecomesActionable() throws {
         let json = """
         {
