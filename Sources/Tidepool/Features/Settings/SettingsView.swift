@@ -395,6 +395,30 @@ struct ProviderRowView: View {
                 customConfigSection
             }
 
+            if showsMenuQuotaPicker {
+                HStack(spacing: 8) {
+                    Image(systemName: "menubar.rectangle")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Text(T("菜单栏显示", "Menu bar shows"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Picker("", selection: menuQuotaBinding) {
+                        Text(T("自动（最紧张）", "Auto (tightest)"))
+                            .tag(QuotaKind?.none)
+                        ForEach(availableQuotaKinds, id: \.self) { kind in
+                            Text(kind.displayName)
+                                .tag(Optional(kind))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .controlSize(.small)
+                    .fixedSize()
+                    Spacer()
+                }
+            }
+
             HStack(spacing: 8) {
                 Picker(T("刷新", "Refresh"), selection: intervalBinding) {
                     Text(T("1 分钟", "1 min")).tag(60)
@@ -988,6 +1012,32 @@ struct ProviderRowView: View {
             Label(T("接口映射", "API mapping"), systemImage: "slider.horizontal.3")
                 .font(.caption.weight(.medium))
         }
+    }
+
+    // MARK: - 菜单栏额度窗口选择
+
+    /// 当前快照里出现过的额度窗口（去重排序）；偏好窗口若不在快照里也补进来，保证选择不丢失。
+    private var availableQuotaKinds: [QuotaKind] {
+        var seen = Set<QuotaKind>()
+        var present = (store.snapshots[account.id]?.quotas.map(\.kind) ?? [])
+            .filter { seen.insert($0).inserted }
+        if let preferred = account.preferredQuotaKind, !present.contains(preferred) {
+            present.append(preferred)
+        }
+        return present.sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    private var showsMenuQuotaPicker: Bool {
+        !availableQuotaKinds.isEmpty || account.preferredQuotaKind != nil
+    }
+
+    private var menuQuotaBinding: Binding<QuotaKind?> {
+        Binding(
+            get: { account.preferredQuotaKind },
+            set: { newValue in
+                store.updateAccount(id: account.id) { $0.preferredQuotaKind = newValue }
+            }
+        )
     }
 
     // MARK: - 绑定

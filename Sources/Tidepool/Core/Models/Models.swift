@@ -159,6 +159,8 @@ struct ProviderAccount: Codable, Identifiable, Equatable {
     var sortOrder: Int
     var createdAt: Date
     var custom: CustomEndpointConfig?
+    /// 菜单栏优先展示的额度窗口（火山方舟等多窗口套餐）；nil = 自动选最紧张的窗口。
+    var preferredQuotaKind: QuotaKind?
 
     init(
         provider: ProviderID,
@@ -169,7 +171,8 @@ struct ProviderAccount: Codable, Identifiable, Equatable {
         sortOrder: Int = 0,
         id: UUID = UUID(),
         createdAt: Date = Date(),
-        custom: CustomEndpointConfig? = nil
+        custom: CustomEndpointConfig? = nil,
+        preferredQuotaKind: QuotaKind? = nil
     ) {
         self.id = id
         self.provider = provider
@@ -180,10 +183,11 @@ struct ProviderAccount: Codable, Identifiable, Equatable {
         self.sortOrder = sortOrder
         self.createdAt = createdAt
         self.custom = custom
+        self.preferredQuotaKind = preferredQuotaKind
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, provider, name, enabled, intervalSeconds, baseURL, sortOrder, createdAt, custom
+        case id, provider, name, enabled, intervalSeconds, baseURL, sortOrder, createdAt, custom, preferredQuotaKind
     }
 
     /// 兼容后续字段演进：缺失字段回退到默认值。
@@ -198,6 +202,7 @@ struct ProviderAccount: Codable, Identifiable, Equatable {
         sortOrder = try container.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         custom = try container.decodeIfPresent(CustomEndpointConfig.self, forKey: .custom)
+        preferredQuotaKind = try container.decodeIfPresent(QuotaKind.self, forKey: .preferredQuotaKind)
     }
 }
 
@@ -276,6 +281,14 @@ struct ProviderSnapshot: Codable, Equatable {
 
     var tightestQuota: QuotaWindow? {
         quotas.min { $0.remainingPercent < $1.remainingPercent }
+    }
+
+    /// 按用户偏好选择菜单栏展示的窗口；偏好未设置或当前快照没有该窗口时回退最紧张的窗口。
+    func preferredQuota(_ kind: QuotaKind?) -> QuotaWindow? {
+        if let kind, let quota = quotas.first(where: { $0.kind == kind }) {
+            return quota
+        }
+        return tightestQuota
     }
 
     var sortedQuotas: [QuotaWindow] {

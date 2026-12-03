@@ -248,7 +248,7 @@ final class AppStore {
         return pricing.isOffPeak ? .systemGreen : .systemRed
     }
 
-    /// 数值文字颜色：归零（含负数）红；余额 ≤¥10 或最紧张额度 ≤10% 黄；正常默认色。
+    /// 数值文字颜色：归零（含负数）红；余额 ≤¥10 或展示中的额度窗口 ≤10% 黄；正常默认色。
     private func valueColor(for account: ProviderAccount) -> NSColor? {
         guard let snapshot = snapshots[account.id] else { return nil }
         if let balance = snapshot.balance {
@@ -256,15 +256,15 @@ final class AppStore {
             if balance.total <= Self.lowBalanceThreshold { return .systemYellow }
             return nil
         }
-        // 额度型（火山方舟 / GLM / Kimi Code 等）：最紧张窗口剩余 ≤10% 黄，归零红
-        if let quota = snapshot.tightestQuota {
+        // 额度型（火山方舟 / GLM / Kimi Code 等）：展示中的窗口剩余 ≤10% 黄，归零红
+        if let quota = snapshot.preferredQuota(account.preferredQuotaKind) {
             if quota.remainingPercent <= 0 { return .systemRed }
             if quota.remainingPercent <= 10 { return .systemYellow }
         }
         return nil
     }
 
-    /// 单个账户在菜单栏里的紧凑值；额度型取最紧张的窗口。
+    /// 单个账户在菜单栏里的紧凑值；额度型按用户偏好选窗口，未设置时取最紧张的窗口。
     private func compactValue(for account: ProviderAccount) -> String? {
         guard let snapshot = snapshots[account.id] else { return nil }
         if let balance = snapshot.balance {
@@ -272,7 +272,7 @@ final class AppStore {
                 ? TideFormatter.currencySymbol(for: balance.currency) + "•••"
                 : TideFormatter.money(balance.total, currency: balance.currency, style: .menuBar)
         }
-        if let quota = snapshot.tightestQuota {
+        if let quota = snapshot.preferredQuota(account.preferredQuotaKind) {
             return privacyMode ? "•••" : TideFormatter.percent(quota.remainingPercent)
         }
         return nil
